@@ -1,0 +1,25 @@
+# Credenciales y configuracion local (NUNCA subir a GitHub)
+config/database.php
+.env
+
+# Entornos y editores personales
+.obsidian/
+.vscode/
+.idea/
+
+# Material de catedra, planificacion interna y borradores locales
+# (El backlog activo vive en GitHub Issues y GitHub Projects)
+docs/00_referencia_catedra/
+docs/01_planificacion/
+docs/03_backlog/
+
+# Archivos temporales del sistema y Office
+.DS_Store
+Thumbs.db
+~$*.docx
+~$*.xlsx
+*.log
+*.tmp
+
+# Paquetes compilados / entregas comprimidas
+*.zip
