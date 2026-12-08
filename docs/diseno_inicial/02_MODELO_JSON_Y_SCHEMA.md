@@ -1,6 +1,6 @@
-# Modelo JSON y JSON Schema
+# Modelo JSON y JSON Schema (Simplificado)
 
-**Fecha:** 05/12/2026
+**Fecha de actualización:** 07/12/2026
 
 ---
 
@@ -8,24 +8,24 @@
 
 Cada recurso multimedia se representa como un objeto JSON dividido en tres bloques claros:
 
-1. **Propiedades estables (en la raíz):** Van directo a columnas relacionales en `recursos` (`codigo_unico`, `titulo`, `tipo_recurso`, `fecha_publicacion`, `idioma`, `estado`).
+1. **Propiedades estables (en la raíz):** Van directo a columnas relacionales en `recursos` (`codigo_unico`, `titulo`, `tipo_recurso`, `fecha_publicacion`).
 2. **Referencias relacionales (en la raíz):** `autores` (arreglo de objetos `{autor_id, rol_autor}`) y `colecciones_ids` (arreglo de enteros únicos) que se guardan en las tablas puente N:M.
-3. **Objeto `metadatos` (incrustado):** Guarda el arreglo `etiquetas` (en minúsculas para facilitar las búsquedas) y los atributos técnicos propios de cada `tipo_recurso`. Todo este bloque se almacena íntegro en la columna `recursos.metadatos`.
+3. **Objeto `metadatos` (incrustado):** Guarda el arreglo obligatorio `etiquetas` y **2 atributos obligatorios + 1 opcional** propios de cada `tipo_recurso`. Todo este bloque se almacena íntegro en la columna `recursos.metadatos`.
 
 ### Mapa de metadatos variables por tipo de recurso
 
-| `tipo_recurso` | Campos obligatorios en `metadatos` | Campos opcionales en `metadatos` |
+| `tipo_recurso` | Campos obligatorios en `metadatos` | Campo opcional en `metadatos` |
 | :--- | :--- | :--- |
-| `libro` | `isbn`, `paginas`, `editorial`, `etiquetas` | `edicion`, `formato_digital`, `resumen` |
-| `fotografia` | `resolucion_px`, `formato_archivo`, `etiquetas` | `camara`, `ubicacion`, `fecha_captura` |
-| `video` | `duracion_seg`, `resolucion`, `codec`, `etiquetas` | `fps`, `subtitulos`, `formato_archivo` |
-| `audio` | `duracion_seg`, `formato_archivo`, `bitrate_kbps`, `etiquetas` | `canales`, `frecuencia_hz`, `transcripcion_disponible` |
-| `documento` | `formato_archivo`, `paginas`, `etiquetas` | `tamano_kb`, `organismo_emisor`, `checksum_sha256` |
+| `libro` | `isbn`, `paginas`, `etiquetas` | `editorial` |
+| `fotografia` | `resolucion_px`, `formato_archivo`, `etiquetas` | `camara` |
+| `video` | `duracion_seg`, `resolucion`, `etiquetas` | `codec` |
+| `audio` | `duracion_seg`, `formato_archivo`, `etiquetas` | `bitrate_kbps` |
+| `documento` | `formato_archivo`, `paginas`, `etiquetas` | `organismo_emisor` |
 
 > **Convenciones importantes:**
-> - **Fechas:** Se representan como `string` en formato **ISO 8601 (`YYYY-MM-DD`)**, ya que JSON no tiene tipo fecha nativo. `fecha_publicacion` puede omitirse o enviarse como `null`.
-> - **Etiquetas:** Se recomienda escribirlas en minúsculas y sin espacios (guion medio si son compuestas, ej. `historia-oral`).
-> - **Separación de códigos:** Los ejemplos de prueba para inserción (`data/validos/`) usan códigos `*-2026-101` a `*-2026-105` y los límites `LIM-2026-201` a `LIM-2026-203` para no colisionar con los 5 recursos precargados por `02_seed.sql` (`*-2026-001` a `*-2026-005`).
+> - **Fechas:** Se representan como `string` en formato **ISO 8601 (`YYYY-MM-DD`)**, ya que JSON no tiene tipo fecha nativo. `fecha_publicacion` es opcional y puede omitirse o enviarse como `null`.
+> - **Etiquetas:** Se escriben en minúsculas y sin espacios (guion medio si son compuestas, ej. `historia-oral`).
+> - **Separación de códigos:** Los ejemplos de prueba para inserción (`data/validos/`) usan códigos `*-2026-101` a `*-2026-105` y los límites `LIM-2026-201` y `LIM-2026-202` para no colisionar con los 5 recursos precargados por `02_seed.sql` (`*-2026-001` a `*-2026-005`).
 
 ---
 
@@ -39,8 +39,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
   "titulo": "Arquitectura Moderna en el Sur de Venezuela",
   "tipo_recurso": "libro",
   "fecha_publicacion": "2024-09-12",
-  "idioma": "es",
-  "estado": "activo",
   "autores": [
     { "autor_id": 1, "rol_autor": "autor" },
     { "autor_id": 2, "rol_autor": "editor" }
@@ -50,8 +48,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
     "isbn": "978-980-12-9901-1",
     "paginas": 284,
     "editorial": "Fondo Editorial UNEG",
-    "edicion": 1,
-    "formato_digital": "PDF",
     "etiquetas": ["guayana", "arquitectura", "patrimonio"]
   }
 }
@@ -65,8 +61,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
   "titulo": "Salto Cachamay en Temporada de Lluvias",
   "tipo_recurso": "fotografia",
   "fecha_publicacion": "2025-07-04",
-  "idioma": "es",
-  "estado": "activo",
   "autores": [
     { "autor_id": 3, "rol_autor": "fotografo" }
   ],
@@ -75,8 +69,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
     "resolucion_px": "6000x4000",
     "formato_archivo": "RAW",
     "camara": "Sony A7 IV",
-    "ubicacion": "Puerto Ordaz, Bolívar",
-    "fecha_captura": "2025-07-01",
     "etiquetas": ["naturaleza", "caroni", "fotografia"]
   }
 }
@@ -90,8 +82,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
   "titulo": "Recorrido Documental por la Represa de Macagua",
   "tipo_recurso": "video",
   "fecha_publicacion": "2025-10-18",
-  "idioma": "es",
-  "estado": "activo",
   "autores": [
     { "autor_id": 2, "rol_autor": "director" }
   ],
@@ -100,9 +90,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
     "duracion_seg": 1920,
     "resolucion": "1920x1080",
     "codec": "H.264",
-    "fps": 30,
-    "subtitulos": ["es", "en"],
-    "formato_archivo": "MP4",
     "etiquetas": ["documental", "ingenieria", "caroni"]
   }
 }
@@ -116,8 +103,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
   "titulo": "Testimonio Oral sobre el Crecimiento Industrial de Guayana",
   "tipo_recurso": "audio",
   "fecha_publicacion": "2024-02-22",
-  "idioma": "es",
-  "estado": "activo",
   "autores": [
     { "autor_id": 1, "rol_autor": "entrevistador" }
   ],
@@ -126,9 +111,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
     "duracion_seg": 1540,
     "formato_archivo": "FLAC",
     "bitrate_kbps": 960,
-    "canales": "estereo",
-    "frecuencia_hz": 44100,
-    "transcripcion_disponible": true,
     "etiquetas": ["historia-oral", "patrimonio", "guayana"]
   }
 }
@@ -142,8 +124,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
   "titulo": "Reglamento de Digitalización del Archivo Institucional",
   "tipo_recurso": "documento",
   "fecha_publicacion": "2023-05-11",
-  "idioma": "es",
-  "estado": "archivado",
   "autores": [
     { "autor_id": 4, "rol_autor": "autor" }
   ],
@@ -151,7 +131,6 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
   "metadatos": {
     "formato_archivo": "PDF/A",
     "paginas": 18,
-    "tamano_kb": 620,
     "organismo_emisor": "Consejo Universitario",
     "etiquetas": ["normativa", "archivo-historico"]
   }
@@ -162,7 +141,7 @@ Cada recurso multimedia se representa como un objeto JSON dividido en tres bloqu
 
 ## 3. Esquema de Validación (`schemas/recurso.schema.json`)
 
-Este archivo funciona como la **fuente única de verdad** para `App\Validation\JsonValidator`. Cualquier ajuste o regla nueva se edita directamente aquí:
+Este archivo funciona como la **fuente única de verdad** para `JsonValidator`. Cualquier ajuste o regla nueva se edita directamente aquí:
 
 ```json
 {
@@ -175,8 +154,6 @@ Este archivo funciona como la **fuente única de verdad** para `App\Validation\J
     "codigo_unico",
     "titulo",
     "tipo_recurso",
-    "idioma",
-    "estado",
     "autores",
     "colecciones_ids",
     "metadatos"
@@ -198,15 +175,6 @@ Este archivo funciona como la **fuente única de verdad** para `App\Validation\J
     "fecha_publicacion": {
       "type": ["string", "null"],
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-    },
-    "idioma": {
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 10
-    },
-    "estado": {
-      "type": "string",
-      "enum": ["activo", "archivado", "borrador"]
     },
     "autores": {
       "type": "array",
@@ -247,14 +215,11 @@ Este archivo funciona como la **fuente única de verdad** para `App\Validation\J
         "properties": {
           "metadatos": {
             "additionalProperties": false,
-            "required": ["isbn", "paginas", "editorial", "etiquetas"],
+            "required": ["isbn", "paginas", "etiquetas"],
             "properties": {
               "isbn": { "type": "string", "minLength": 10, "maxLength": 20 },
               "paginas": { "type": "integer", "minimum": 1 },
               "editorial": { "type": "string", "minLength": 2, "maxLength": 120 },
-              "edicion": { "type": "integer", "minimum": 1 },
-              "formato_digital": { "type": "string", "minLength": 2, "maxLength": 30 },
-              "resumen": { "type": "string", "maxLength": 1000 },
               "etiquetas": { "type": "array" }
             }
           }
@@ -270,10 +235,8 @@ Este archivo funciona como la **fuente única de verdad** para `App\Validation\J
             "required": ["resolucion_px", "formato_archivo", "etiquetas"],
             "properties": {
               "resolucion_px": { "type": "string", "pattern": "^[0-9]+x[0-9]+$" },
-              "formato_archivo": { "type": "string", "enum": ["RAW", "JPEG", "PNG", "TIFF", "WEBP"] },
+              "formato_archivo": { "type": "string", "enum": ["RAW", "JPEG", "PNG", "TIFF"] },
               "camara": { "type": "string", "maxLength": 100 },
-              "ubicacion": { "type": "string", "maxLength": 150 },
-              "fecha_captura": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
               "etiquetas": { "type": "array" }
             }
           }
@@ -286,14 +249,11 @@ Este archivo funciona como la **fuente única de verdad** para `App\Validation\J
         "properties": {
           "metadatos": {
             "additionalProperties": false,
-            "required": ["duracion_seg", "resolucion", "codec", "etiquetas"],
+            "required": ["duracion_seg", "resolucion", "etiquetas"],
             "properties": {
               "duracion_seg": { "type": "integer", "minimum": 1 },
               "resolucion": { "type": "string", "pattern": "^[0-9]+x[0-9]+$" },
               "codec": { "type": "string", "minLength": 2, "maxLength": 30 },
-              "fps": { "type": "number", "minimum": 1 },
-              "subtitulos": { "type": "array", "items": { "type": "string", "minLength": 2, "maxLength": 10 } },
-              "formato_archivo": { "type": "string", "enum": ["MP4", "MKV", "MOV", "WEBM"] },
               "etiquetas": { "type": "array" }
             }
           }
@@ -306,14 +266,11 @@ Este archivo funciona como la **fuente única de verdad** para `App\Validation\J
         "properties": {
           "metadatos": {
             "additionalProperties": false,
-            "required": ["duracion_seg", "formato_archivo", "bitrate_kbps", "etiquetas"],
+            "required": ["duracion_seg", "formato_archivo", "etiquetas"],
             "properties": {
               "duracion_seg": { "type": "integer", "minimum": 1 },
-              "formato_archivo": { "type": "string", "enum": ["MP3", "WAV", "FLAC", "OGG", "AAC"] },
+              "formato_archivo": { "type": "string", "enum": ["MP3", "WAV", "FLAC", "OGG"] },
               "bitrate_kbps": { "type": "integer", "minimum": 32 },
-              "canales": { "type": "string", "enum": ["mono", "estereo", "5.1"] },
-              "frecuencia_hz": { "type": "integer", "minimum": 8000 },
-              "transcripcion_disponible": { "type": "boolean" },
               "etiquetas": { "type": "array" }
             }
           }
@@ -328,11 +285,9 @@ Este archivo funciona como la **fuente única de verdad** para `App\Validation\J
             "additionalProperties": false,
             "required": ["formato_archivo", "paginas", "etiquetas"],
             "properties": {
-              "formato_archivo": { "type": "string", "enum": ["PDF", "PDF/A", "DOCX", "ODT", "TXT"] },
+              "formato_archivo": { "type": "string", "enum": ["PDF", "PDF/A", "DOCX", "TXT"] },
               "paginas": { "type": "integer", "minimum": 1 },
-              "tamano_kb": { "type": "integer", "minimum": 1 },
               "organismo_emisor": { "type": "string", "maxLength": 150 },
-              "checksum_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
               "etiquetas": { "type": "array" }
             }
           }
@@ -345,14 +300,16 @@ Este archivo funciona como la **fuente única de verdad** para `App\Validation\J
 
 ---
 
-## 4. Reglas que debe soportar `JsonValidator.php`
+## 4. Estrategia Simple de `JsonValidator.php` (Sin Motor Genérico Complejo)
 
-Para no depender de librerías externas (Composer), `App\Validation\JsonValidator` leerá `schemas/recurso.schema.json` y evaluará de forma recursiva exactamente estas palabras clave de JSON Schema:
-1. `type` (cadena única o arreglo como `["string", "null"]`, distinguiendo `object`, `array`, `string`, `integer`, `number`, `boolean`, `null`).
-2. `required` (en objetos).
-3. `properties` y `additionalProperties: false` (rechaza propiedades no declaradas).
-4. `enum` y `const`.
-5. `pattern`, `minLength`, `maxLength` (aplicados **solo** si el valor actual es `string`; si es `null` y está permitido, no falla).
-6. `minimum` (en `integer` y `number`).
-7. `minItems`, `uniqueItems`, `items` (en `array`).
-8. `allOf` con bloques `if` / `then` (para aplicar las reglas específicas de `metadatos` según `tipo_recurso`).
+Para evitar sobreingeniería y prevenir el bug clásico de PHP donde `{}` y `[]` se vuelven indistinguibles al usar `json_decode(..., true)`, `JsonValidator` aplica un flujo lineal en 3 pasos guiado directamente por `schemas/recurso.schema.json`:
+
+1. **Verificación previa de objetos en `validateJsonString(string $rawJson)`:**
+   - Decodifica primero a objeto PHP: `$obj = json_decode($rawJson, false, 512, JSON_THROW_ON_ERROR);`.
+   - Comprueba `if (!is_object($obj))` (rechaza arreglos `[]` o escalares en la raíz) y `if (property_exists($obj, 'metadatos') && !is_object($obj->metadatos))` (rechaza `"metadatos": []`).
+   - Si pasa, convierte a arreglo asociativo con `json_decode($rawJson, true, 512, JSON_THROW_ON_ERROR)` y llama a `validateArray($data)`.
+2. **Validación por 3 bloques lineales en `validateArray(array $data)`:**
+   - **Paso 1 (Raíz y referencias):** Valida `required`, `additionalProperties: false` y cada propiedad escalar en `$schema['properties']` (`type`, `enum`, `pattern`, `minLength`, `maxLength`), además de los arreglos `autores` (cada elemento objeto con `autor_id` y `rol_autor`) y `colecciones_ids` (`minItems`, `uniqueItems`, enteros ≥ 1).
+   - **Paso 2 (`metadatos.etiquetas`):** Valida `etiquetas` contra `$schema['properties']['metadatos']['properties']['etiquetas']` (`required`, `minItems`, `uniqueItems`, `items`).
+   - **Paso 3 (`metadatos` según `tipo_recurso`):** Busca en `$schema['allOf']` el bloque cuyo `if['properties']['tipo_recurso']['const']` coincida con `$data['tipo_recurso']`, y aplica `then['properties']['metadatos']` (`required`, `additionalProperties: false`, `type`, `enum`, `pattern`, `minLength`, `maxLength`, `minimum`) sobre `$data['metadatos']`.
+   - *(Nota: dentro de `then.properties.metadatos.properties`, `"etiquetas": { "type": "array" }` se declara solo para que `additionalProperties: false` permita la clave `etiquetas`, manteniendo sus reglas detalladas en el bloque raíz del Paso 2).*

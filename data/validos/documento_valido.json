@@ -1,0 +1,16 @@
+{
+  "codigo_unico": "DOC-2026-105",
+  "titulo": "Reglamento de Digitalización del Archivo Institucional",
+  "tipo_recurso": "documento",
+  "fecha_publicacion": "2023-05-11",
+  "autores": [
+    { "autor_id": 4, "rol_autor": "autor" }
+  ],
+  "colecciones_ids": [3],
+  "metadatos": {
+    "formato_archivo": "PDF/A",
+    "paginas": 18,
+    "organismo_emisor": "Consejo Universitario",
+    "etiquetas": ["normativa", "archivo-historico"]
+  }
+}

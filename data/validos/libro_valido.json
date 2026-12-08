@@ -1,0 +1,17 @@
+{
+  "codigo_unico": "LIB-2026-101",
+  "titulo": "Arquitectura Moderna en el Sur de Venezuela",
+  "tipo_recurso": "libro",
+  "fecha_publicacion": "2024-09-12",
+  "autores": [
+    { "autor_id": 1, "rol_autor": "autor" },
+    { "autor_id": 2, "rol_autor": "editor" }
+  ],
+  "colecciones_ids": [1, 3],
+  "metadatos": {
+    "isbn": "978-980-12-9901-1",
+    "paginas": 284,
+    "editorial": "Fondo Editorial UNEG",
+    "etiquetas": ["guayana", "arquitectura", "patrimonio"]
+  }
+}

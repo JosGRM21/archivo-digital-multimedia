@@ -1,0 +1,16 @@
+{
+  "codigo_unico": "AUD-2026-104",
+  "titulo": "Testimonio Oral sobre el Crecimiento Industrial de Guayana",
+  "tipo_recurso": "audio",
+  "fecha_publicacion": "2024-02-22",
+  "autores": [
+    { "autor_id": 1, "rol_autor": "entrevistador" }
+  ],
+  "colecciones_ids": [1],
+  "metadatos": {
+    "duracion_seg": 1540,
+    "formato_archivo": "FLAC",
+    "bitrate_kbps": 960,
+    "etiquetas": ["historia-oral", "patrimonio", "guayana"]
+  }
+}

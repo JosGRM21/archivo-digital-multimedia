@@ -1,0 +1,15 @@
+{
+  "codigo_unico": "LIM-2026-202",
+  "titulo": "Prueba Ñandú Ágil <script>alert('xss')</script>",
+  "tipo_recurso": "fotografia",
+  "fecha_publicacion": null,
+  "autores": [
+    { "autor_id": 3, "rol_autor": "fotografo" }
+  ],
+  "colecciones_ids": [2],
+  "metadatos": {
+    "resolucion_px": "1920x1080",
+    "formato_archivo": "PNG",
+    "etiquetas": ["prueba-unicode", "seguridad-xss"]
+  }
+}

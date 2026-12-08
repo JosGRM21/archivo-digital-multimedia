@@ -1,0 +1,16 @@
+{
+  "codigo_unico": "FOT-2026-102",
+  "titulo": "Salto Cachamay en Temporada de Lluvias",
+  "tipo_recurso": "fotografia",
+  "fecha_publicacion": "2025-07-04",
+  "autores": [
+    { "autor_id": 3, "rol_autor": "fotografo" }
+  ],
+  "colecciones_ids": [1, 2],
+  "metadatos": {
+    "resolucion_px": "6000x4000",
+    "formato_archivo": "RAW",
+    "camara": "Sony A7 IV",
+    "etiquetas": ["naturaleza", "caroni", "fotografia"]
+  }
+}

@@ -1,52 +1,52 @@
-# Arquitectura y Modelo de Datos Híbrido
+# Arquitectura y Modelo de Datos Híbrido (Simplificado)
 
-**Fecha:** 05/12/2026
+**Fecha de actualización:** 07/12/2026  
+**Equipo 5 — Base de Datos II (UNEG)**
 
 ---
 
 ## 1. Qué vamos a construir y qué problema resuelve
 
-Necesitamos administrar un archivo digital y catálogo multimedia con cinco tipos de recursos bastante distintos entre sí: **libros**, **fotografías**, **videos**, **audios** y **documentos**. Cada recurso se vincula con uno o más **autores**, puede pertenecer a una o varias **colecciones** y cuenta con **etiquetas** y metadatos técnicos propios de su formato.
+Necesitamos administrar un archivo digital y catálogo multimedia con cinco tipos de recursos heterogéneos: **libros**, **fotografías**, **videos**, **audios** y **documentos**. Cada recurso se vincula con uno o más **autores**, puede pertenecer a una o varias **colecciones** y cuenta con **etiquetas** y metadatos técnicos propios de su formato.
 
 ### ¿Por qué no usar un modelo tradicional puro?
-- **Una sola tabla gigante** con columnas para todos los formatos terminaría llena de campos `NULL` por fila y nos obligaría a hacer `ALTER TABLE` cada vez que aparezca un nuevo tipo de recurso.
+- **Una sola tabla gigante** con columnas para todos los formatos terminaría llena de campos `NULL` por fila y obligaría a ejecutar `ALTER TABLE` cada vez que aparezca un nuevo tipo de recurso.
 - **Un modelo EAV (Entidad-Atributo-Valor)** volvería las consultas pesadas y difíciles de leer por tantos `JOIN`, además de perder validación nativa de tipos.
 - **Duplicar el recurso dentro de cada colección** causaría inconsistencias si un mismo recurso aparece en varias colecciones y luego hay que actualizarle un dato.
 
 ### Alcance del prototipo
-Vamos a construir un prototipo ejecutable de forma local en **PHP 8.1+ nativo (sin Composer ni frameworks externos)** y **MySQL 8.0+ / MariaDB 10.4+** que cubra:
-1. Persistencia híbrida: tablas relacionales normalizadas junto con una columna `JSON`.
-2. Validación estricta contra **JSON Schema Draft 2020-12**, leída dinámicamente por PHP antes de guardar nada en la base de datos.
-3. Manejo defensivo en PHP (`JSON_THROW_ON_ERROR`, operador `??` y excepciones controladas).
-4. Escritura transaccional con **PDO** y sentencias preparadas.
-5. Consultas por autor, colección, tipo de recurso, etiqueta (sobre arreglo JSON) y atributos específicos dentro del JSON.
-6. Exportación estandarizada a **JSON** y conversión controlada **JSON → XML** con `DOMDocument`, manteniendo los contenedores de colecciones incluso cuando hay un solo elemento.
-7. Una interfaz web sencilla (protegida contra XSS), un endpoint con negociación de formato (`?formato=json|xml` o cabecera `Accept`) y una batería de pruebas por consola (`tests/run_tests.php`).
+Construiremos un prototipo ejecutable de forma local en **PHP 8.1+ nativo (sin Composer ni frameworks externos)** y **MySQL 8.0+ / MariaDB 10.4+** con estructura plana y directa que cubra:
+1. **Persistencia híbrida:** tablas relacionales normalizadas junto con una columna `JSON` (`recursos.metadatos`).
+2. **Validación estricta contra JSON Schema Draft 2020-12:** `JsonValidator` lee dinámicamente `schemas/recurso.schema.json` antes de tocar la base de datos.
+3. **Manejo defensivo en PHP:** `JSON_THROW_ON_ERROR`, operador `??` y control de excepciones.
+4. **Escritura transaccional con PDO:** sentencias preparadas (`ATTR_EMULATE_PREPARES => false`) con `beginTransaction()`, `commit()` y `rollBack()`.
+5. **Consultas relacionales y semiestructuradas:** por autor, colección, tipo de recurso, etiqueta (`JSON_CONTAINS`) y atributos específicos dentro del JSON (`JSON_UNQUOTE(JSON_EXTRACT(...))`).
+6. **Exportación estandarizada a JSON y conversión JSON → XML:** mediante `DOMDocument`, garantizando nodos de texto seguros (`createTextNode()`) y contenedores plurales (`<autores>`, `<colecciones>`, `<etiquetas>`) incluso con un solo elemento.
+7. **Interfaz web única (`public/index.php`) + exportador (`public/exportar.php`) + pruebas CLI (`tests/run_tests.php`)**, con protección contra SQLi, XSS y XXE.
 
 ---
 
 ## 2. Arquitectura del Sistema y Flujo de Trabajo
 
-Usaremos una **arquitectura ligera en capas** con carga automática nativa (`src/bootstrap.php` PSR-4 bajo el namespace `App\`). La idea es que cada capa tenga una responsabilidad clara para que podamos avanzar en paralelo y ubicar cualquier archivo o ajuste en segundos.
+Usaremos una **arquitectura ligera y plana** en `src/` sin sobrecarga de namespaces ni autoloading complejo: `src/bootstrap.php` carga los 5 módulos con `require_once` explícitos y define la función global `e()` de escape HTML.
 
-### Diagrama de arquitectura en capas
+### Diagrama de arquitectura
 
 ```mermaid
 flowchart LR
     subgraph Entrada["Capa de Presentacion y Pruebas"]
-        UI["public/index.php (Interfaz Web HTML)"]
-        API["public/api.php (Negociacion JSON / XML)"]
+        UI["public/index.php (Interfaz Web y CSS inline)"]
+        EXP_HTTP["public/exportar.php (Descarga / Vista JSON o XML)"]
         CLI["tests/run_tests.php (Suite QC CLI)"]
     end
 
-    subgraph Nucleo["Capa de Logica PHP (src/ — Namespace App)"]
-        BOOT["src/bootstrap.php (Autoloader PSR-4)"]
-        VAL["Validation/JsonValidator.php"]
-        REPO["Repository/RecursoRepository.php"]
-        QRY["Repository/CatalogoQueryService.php"]
-        EXP["Transform/CatalogoExporter.php"]
-        HLP["Support/HtmlHelper.php"]
-        DBCFG["Config/Database.php"]
+    subgraph Nucleo["Capa de Logica PHP (src/)"]
+        BOOT["src/bootstrap.php (require_once + e())"]
+        VAL["src/JsonValidator.php"]
+        REPO["src/RecursoRepository.php"]
+        QRY["src/CatalogoQueryService.php"]
+        EXP["src/CatalogoExporter.php"]
+        DBCFG["src/Database.php"]
     end
 
     subgraph Contratos["Contratos y Configuracion"]
@@ -59,22 +59,14 @@ flowchart LR
     end
 
     UI --> BOOT
-    API --> BOOT
+    EXP_HTTP --> BOOT
     CLI --> BOOT
 
-    UI --> VAL
-    UI --> REPO
-    UI --> QRY
-    UI --> EXP
-    UI --> HLP
-
-    API --> QRY
-    API --> EXP
-
-    CLI --> VAL
-    CLI --> REPO
-    CLI --> QRY
-    CLI --> EXP
+    BOOT --> VAL
+    BOOT --> REPO
+    BOOT --> QRY
+    BOOT --> EXP
+    BOOT --> DBCFG
 
     VAL --> SCH
     REPO --> DBCFG
@@ -96,13 +88,13 @@ sequenceDiagram
 
     Usuario->>UI: Envia payload JSON de recurso
     UI->>VAL: validateJsonString(rawJson)
-    VAL->>VAL: json_decode(..., JSON_THROW_ON_ERROR)
-    alt JSON malformado
-        VAL-->>UI: valido=false, errores=["Sintaxis JSON invalida..."]
+    VAL->>VAL: json_decode(..., false, 512, JSON_THROW_ON_ERROR)
+    alt JSON malformado o raiz no es objeto
+        VAL-->>UI: valido=false, errores=["JSON malformado..."]
         UI-->>Usuario: Muestra error controlado sin tocar BD
     else JSON bien formado
         VAL->>SCH: Carga esquema Draft 2020-12
-        VAL->>VAL: Evalua requeridos, tipos, rangos, additionalProperties y allOf/if-then
+        VAL->>VAL: Valida raiz, autores, colecciones_ids y metadatos segun tipo_recurso
         alt Incumple JSON Schema
             VAL-->>UI: valido=false, errores=[lista detallada por campo]
             UI-->>Usuario: Rechaza documento explicando cada regla incumplida
@@ -120,7 +112,7 @@ sequenceDiagram
             else Todo correcto
                 REPO->>DB: COMMIT
                 REPO-->>UI: id del nuevo recurso
-                UI-->>Usuario: Confirma registro y muestra vista escapada (XSS-safe)
+                UI-->>Usuario: Confirma registro y muestra vista escapada con e()
             end
         end
     end
@@ -140,27 +132,19 @@ erDiagram
         VARCHAR titulo "Obligatorio (max 200)"
         ENUM tipo_recurso "libro|fotografia|video|audio|documento"
         DATE fecha_publicacion "ISO 8601 o NULL"
-        VARCHAR idioma "Ej: es, en"
-        ENUM estado "activo|archivado|borrador"
         JSON metadatos "Atributos tecnicos por tipo + etiquetas"
         TIMESTAMP creado_en
-        TIMESTAMP actualizado_en
     }
 
     AUTORES {
         INT id PK
         VARCHAR nombre_completo "Obligatorio (max 150)"
         VARCHAR nacionalidad "Opcional"
-        VARCHAR orcid_o_id UK "Identificador opcional"
-        TIMESTAMP creado_en
     }
 
     COLECCIONES {
         INT id PK
-        VARCHAR slug UK "Ej: patrimonio-guayana"
-        VARCHAR nombre "Obligatorio (max 150)"
-        TEXT descripcion "Opcional"
-        TIMESTAMP creado_en
+        VARCHAR nombre UK "Obligatorio (max 150)"
     }
 
     RECURSO_AUTOR {
@@ -172,7 +156,6 @@ erDiagram
     RECURSO_COLECCION {
         INT recurso_id PK, FK
         INT coleccion_id PK, FK
-        SMALLINT orden_en_coleccion "Opcional"
     }
 
     RECURSOS ||--o{ RECURSO_AUTOR : "es creado por"
@@ -185,19 +168,19 @@ erDiagram
 
 ## 4. Decisión clave: ¿Incrustar (*Embedding*) o Referenciar (*Referencing*)?
 
-Cuando un mismo recurso pertenece a varias colecciones, hay que decidir si conviene duplicar sus metadatos en cada colección o mantener una referencia única. Nuestra decisión es **referenciar y no duplicar**, tal como se resume aquí:
+Cuando un mismo recurso pertenece a varias colecciones, debemos decidir si conviene duplicar sus metadatos en cada colección o mantener una referencia única. Nuestra decisión es **referenciar y no duplicar**:
 
 | Dato / Entidad | Estrategia | Justificación técnica |
 | :--- | :--- | :--- |
-| **Colecciones (`colecciones` + `recurso_coleccion`)** | **Referenciar (Relacional N:M)** | Un recurso pertenece frecuentemente a múltiples colecciones. **Mantenemos referencia y NO duplicamos metadatos.** Si se corrige el título, el ISBN o un dato técnico del recurso, el cambio ocurre en una sola fila (fuente única de verdad) y se refleja de inmediato en todas las colecciones sin anomalías de actualización. |
+| **Colecciones (`colecciones` + `recurso_coleccion`)** | **Referenciar (Relacional N:M)** | Un recurso pertenece frecuentemente a múltiples colecciones. **Mantenemos referencia y NO duplicamos metadatos.** Si se corrige el título, el ISBN o un dato técnico del recurso, el cambio ocurre en una sola fila (fuente única de verdad) y se refleja en todas las colecciones sin anomalías de actualización. |
 | **Autores (`autores` + `recurso_autor`)** | **Referenciar (Relacional N:M)** | Un autor participa en múltiples obras con distintos roles (`autor`, `editor`, `director`). Referenciar normaliza su identidad y garantiza búsquedas exactas por autor. |
-| **Datos comunes estables (`codigo_unico`, `titulo`, `tipo_recurso`, `fecha_publicacion`, `idioma`, `estado`)** | **Columnas relacionales fijas** | Presentes en el 100% de los recursos; permiten restricciones `UNIQUE`/`ENUM` e índices B-Tree nativos de alta velocidad. |
-| **Metadatos técnicos por tipo (`isbn`, `paginas`, `resolucion_px`, `duracion_seg`, `codec`, `bitrate_kbps`, etc.)** | **Incrustar (*Embedding*) en `recursos.metadatos` (`JSON`)** | Son propios y exclusivos de cada recurso, cambian según el `tipo_recurso` y siempre se consultan junto al recurso. Evitan tablas con columnas `NULL` o modelos EAV complejos. |
+| **Datos comunes estables (`codigo_unico`, `titulo`, `tipo_recurso`, `fecha_publicacion`)** | **Columnas relacionales fijas** | Presentes en los cinco tipos de recursos; permiten restricciones `UNIQUE`/`ENUM` e índices B-Tree nativos. |
+| **Metadatos técnicos por tipo (`isbn`, `paginas`, `resolucion_px`, `duracion_seg`, `formato_archivo`, etc.)** | **Incrustar (*Embedding*) en `recursos.metadatos` (`JSON`)** | Son exclusivos de cada recurso, varían según `tipo_recurso` y siempre se consultan junto al recurso. Evitan tablas llenas de `NULL` o modelos EAV complejos. |
 | **Etiquetas (`metadatos.etiquetas`)** | **Incrustar (*Embedding*) como arreglo JSON** | Permiten clasificar libremente el recurso y demostrar filtrado real sobre arreglos semiestructurados en MySQL mediante `JSON_CONTAINS`. |
 
 ### Consecuencias asumidas (*Trade-offs*)
-- **Beneficios:** Integridad referencial ACID (`FOREIGN KEY`), cero duplicación de metadatos pesados, menor espacio en disco y consistencia garantizada al modificar un recurso compartido entre colecciones.
-- **Costo asumido:** Consultar los recursos de una colección o reconstruir el detalle completo requiere `JOIN` con `recurso_coleccion` y `recurso_autor`, en lugar de una lectura de documento único.
+- **Beneficios:** Integridad referencial ACID (`FOREIGN KEY`), cero duplicación de metadatos, menor espacio en disco y consistencia garantizada al modificar un recurso compartido entre colecciones.
+- **Costo asumido:** Consultar los recursos de una colección o reconstruir el detalle completo requiere `JOIN` con `recurso_coleccion` y `recurso_autor`, en lugar de leer un único documento aislado.
 - **Mitigación:** Índices dedicados `idx_rc_coleccion (coleccion_id, recurso_id)` e `idx_ra_autor (autor_id)` para que los `JOIN` operen por búsqueda indexada.
 
 ### Alternativas descartadas
@@ -225,43 +208,33 @@ archivo_digital_multimedia/
 │   ├── invalidos/                        # Deben ser rechazados por JsonValidator
 │   │   ├── falta_campo_obligatorio.json
 │   │   ├── tipo_dato_invalido.json
-│   │   ├── campo_adicional_no_permitido.json
 │   │   └── json_malformado.json
-│   └── limites/                          # Casos límite con códigos LIM-2026-201 a 203
+│   └── limites/                          # Casos límite con códigos LIM-2026-201 y 202
 │       ├── recurso_multiples_colecciones.json
-│       ├── sin_campos_opcionales.json
-│       └── caracteres_unicode_xss.json
+│       └── opcionales_y_xss.json
 ├── docs/
-│   ├── 00_referencia_catedra/            # Material de referencia
-│   ├── 01_planificacion/                 # Plan de trabajo, justificación y guía Git/GitHub
-│   ├── diseno_inicial/                   # Documentos de diseño y contratos iniciales
-│   ├── 03_backlog/                       # Especificación detallada de tareas por integrante
-│   ├── arquitectura.pdf                  # Documento resumen de arquitectura
-│   ├── BITACORA_IA.md                    # Registro de uso de IA
+│   ├── 00_referencia_catedra/            # Material oficial de la asignatura
+│   ├── 01_planificacion/                 # Plan de trabajo y guía Git/GitHub
+│   ├── diseno_inicial/                   # Diseño técnico y contratos congelados
+│   ├── 03_backlog/                       # Especificación de tareas por integrante
+│   ├── arquitectura.pdf                  # Documento resumen de arquitectura (máx. 3 págs.)
+│   ├── BITACORA_IA.md                    # Registro crítico de uso de IA
 │   └── EVIDENCIAS.md                     # Registro de avances, pruebas y bugs
 ├── public/
-│   ├── index.php                         # Interfaz web ligera para demostración en vivo
-│   ├── api.php                           # Endpoint con negociación JSON / XML
-│   └── assets/
-│       └── styles.css                    # Estilos mínimos limpios
+│   ├── index.php                         # Interfaz web única (CSS inline, filtros, ingesta)
+│   └── exportar.php                      # Exportación directa ?formato=json|xml
 ├── schemas/
 │   └── recurso.schema.json               # JSON Schema Draft 2020-12 (leído en tiempo de ejecución)
 ├── sql/
-│   ├── 01_schema.sql                     # DDL completo (tablas, PK/FK, columna JSON e índices)
-│   └── 02_seed.sql                       # Datos iniciales reproducibles (códigos *-001 a *-005)
+│   ├── 01_schema.sql                     # DDL completo (5 tablas, PK/FK, columna JSON e índices)
+│   └── 02_seed.sql                       # Datos semilla reproducibles (códigos *-001 a *-005)
 ├── src/
-│   ├── bootstrap.php                     # Autoloader PSR-4 nativo (App\ -> src/)
-│   ├── Config/
-│   │   └── Database.php                  # Fábrica PDO (utf8mb4, excepciones, sin emulación)
-│   ├── Validation/
-│   │   └── JsonValidator.php             # Decodificación defensiva + motor sobre recurso.schema.json
-│   ├── Repository/
-│   │   ├── RecursoRepository.php         # Escritura transaccional PDO y limpieza para pruebas
-│   │   └── CatalogoQueryService.php      # Listados y consultas (autor, colección, tipo, etiqueta, JSON)
-│   ├── Transform/
-│   │   └── CatalogoExporter.php          # Exportación JSON estandarizada y conversión JSON -> XML
-│   └── Support/
-│       └── HtmlHelper.php                # Escape XSS (htmlspecialchars) y lectura segura de opcionales
+│   ├── bootstrap.php                     # Carga explícita de clases (require_once) y función e()
+│   ├── Database.php                      # Fábrica PDO (utf8mb4, excepciones, sin emulación)
+│   ├── JsonValidator.php                 # Decodificación defensiva + validación contra Schema
+│   ├── RecursoRepository.php             # Escritura transaccional PDO y limpieza para pruebas
+│   ├── CatalogoQueryService.php          # Consultas relacionales/JSON con detalle enriquecido
+│   └── CatalogoExporter.php              # Exportación JSON estandarizada y JSON -> XML
 └── tests/
     └── run_tests.php                     # Batería CLI reproducible (Esperado vs. Obtenido)
 ```
@@ -270,10 +243,11 @@ archivo_digital_multimedia/
 
 ## 6. Decisiones de Seguridad y Portabilidad
 
-1. **Cero dependencias externas (sin Composer):** El proyecto corre en cualquier instalación estándar de PHP 8.1+ (XAMPP, Laragon o PHP CLI) sin depender de red ni arrastrar carpetas `vendor/` pesadas.
-2. **Validación dinámica contra `recurso.schema.json`:** `JsonValidator` lee el archivo JSON Schema en tiempo de ejecución; si más adelante hace falta añadir una propiedad o campo requerido en el esquema, la regla entra en vigor al instante sin tocar PHP.
-3. **Anti-SQLi total:** Sentencias preparadas PDO (`ATTR_EMULATE_PREPARES => false`) en todas las consultas y **lista blanca de claves JSON** en `buscarPorMetadato()` para impedir inyección en rutas `JSON_EXTRACT`.
-4. **Anti-XSS:** Toda salida renderizada en `public/index.php` pasa por `HtmlHelper::e()`.
-5. **Anti-XXE y XML bien formado:** `CatalogoExporter::aXml()` construye nodos con `DOMDocument` y `createTextNode()` (escapado seguro automático); si se procesa XML externo, nunca se habilita `LIBXML_NOENT`.
-6. **Portabilidad MySQL 8.0 / MariaDB 10.4+:** Todas las consultas JSON usan `JSON_CONTAINS` (recibiendo el valor codificado con `json_encode(..., JSON_UNESCAPED_UNICODE)`) y `JSON_UNQUOTE(JSON_EXTRACT(...))`, evitando el operador `->>` exclusivo de MySQL 8 para garantizar ejecución limpia en XAMPP/MariaDB.
-7. **Separación de códigos entre semilla y pruebas:** `02_seed.sql` usa códigos `*-2026-001` a `*-2026-005`, mientras los archivos en `data/validos/` y `data/limites/` usan `*-2026-101` a `LIM-2026-203`, evitando colisiones de clave única al ejecutar pruebas repetidas.
+1. **Cero dependencias externas (sin Composer):** El proyecto corre en cualquier instalación estándar de PHP 8.1+ (XAMPP, Laragon o PHP CLI) sin depender de red ni carpetas `vendor/`.
+2. **Validación dinámica contra `recurso.schema.json`:** `JsonValidator` lee el archivo JSON Schema en tiempo de ejecución; si hace falta añadir una propiedad o campo requerido en el esquema, la regla entra en vigor sin modificar PHP.
+3. **Prevención de la trampa `{}` vs `[]` en PHP:** Al validar JSON crudo en `validateJsonString()`, primero se decodifica a objeto PHP (`json_decode($rawJson, false, 512, JSON_THROW_ON_ERROR)`) para verificar con `is_object()` que tanto la raíz como `metadatos` sean objetos JSON reales `{}` y no arreglos `[]`.
+4. **Anti-SQLi total:** Sentencias preparadas PDO (`ATTR_EMULATE_PREPARES => false`) en todas las consultas y **lista blanca de claves JSON** en `buscarPorMetadato()` para impedir inyección en rutas `JSON_EXTRACT`.
+5. **Anti-XSS:** Toda salida renderizada en `public/index.php` pasa por `e()` (`htmlspecialchars(..., ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`).
+6. **Anti-XXE y XML bien formado:** `CatalogoExporter::aXml()` construye nodos con `DOMDocument` y `createTextNode()` (escapado automático); al no ingerir XML externo no hay vector XXE y nunca se habilita `LIBXML_NOENT`.
+7. **Portabilidad MySQL 8.0 / MariaDB 10.4+:** Todas las consultas JSON usan `JSON_CONTAINS` y `JSON_UNQUOTE(JSON_EXTRACT(...))`, evitando el operador `->>` exclusivo de MySQL 8 para garantizar ejecución limpia en XAMPP/MariaDB.
+8. **Separación de códigos entre semilla y pruebas:** `02_seed.sql` usa códigos `*-2026-001` a `*-2026-005`, mientras los archivos en `data/validos/` y `data/limites/` usan `*-2026-101` a `LIM-2026-202`, evitando colisiones de clave única al ejecutar pruebas repetidas.

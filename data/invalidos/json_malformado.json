@@ -1,0 +1,13 @@
+{
+  "codigo_unico": "LIB-2026-903",
+  "titulo": "JSON con Error de Sintaxis",
+  "tipo_recurso": "libro",
+  "autores": [
+    { "autor_id": 1, "rol_autor": "autor" }
+  ],
+  "colecciones_ids": [1],
+  "metadatos": {
+    "isbn": "978-980-12-0003-8",
+    "paginas": 150,
+    "etiquetas": ["prueba-rota",]
+  }

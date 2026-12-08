@@ -1,0 +1,15 @@
+{
+  "codigo_unico": "LIB-2026-901",
+  "titulo": "Libro Incompleto sin ISBN",
+  "tipo_recurso": "libro",
+  "fecha_publicacion": "2025-01-10",
+  "autores": [
+    { "autor_id": 1, "rol_autor": "autor" }
+  ],
+  "colecciones_ids": [1],
+  "metadatos": {
+    "paginas": 120,
+    "editorial": "Fondo Editorial UNEG",
+    "etiquetas": ["prueba-invalida"]
+  }
+}

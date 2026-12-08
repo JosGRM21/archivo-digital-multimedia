@@ -16,9 +16,8 @@ Administrar un catálogo institucional con cinco tipos de recursos heterogéneos
 
 ## Estado Actual del Repositorio
 
-- **Fase actual:** `v0.1-diseno-inicial` (Diseño técnico y contratos congelados antes de programar — *Evidencia 1*).
-- **Gestión de tareas:** Consulta el tablero en **GitHub Projects** y la pestaña **Issues** para ver las tareas asignadas, prioridades y estado.
-- **Cómo colaborar:** Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes de crear tu primera rama o abrir un Pull Request.
+- **Fase actual:** `v0.1-diseno-inicial` (Diseño técnico y contratos simplificados listos para iniciar programación — *Evidencia 1*).
+- **Cómo colaborar:** Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes de crear tu rama o abrir un Pull Request.
 
 ---
 
@@ -26,9 +25,9 @@ Administrar un catálogo institucional con cinco tipos de recursos heterogéneos
 
 Los contratos congelados sobre los que trabaja todo el equipo viven en `docs/diseno_inicial/`:
 
-1. [Arquitectura y Modelo de Datos Híbrido](docs/diseno_inicial/01_ARQUITECTURA_Y_MODELO_DATOS.md) — Diagramas de arquitectura, secuencia, modelo ER, decisión *embedding vs. referencing* y estructura de carpetas.
-2. [Modelo JSON y JSON Schema](docs/diseno_inicial/02_MODELO_JSON_Y_SCHEMA.md) — Ejemplos JSON por tipo de recurso y reglas de `recurso.schema.json`.
-3. [Contratos PHP y Esquema SQL](docs/diseno_inicial/03_CONTRATOS_PHP_Y_SQL.md) — Autoloader PSR-4 (`App\`), firmas de clases, formato XML objetivo, DDL SQL y consultas.
+1. [Arquitectura y Modelo de Datos Híbrido](docs/diseno_inicial/01_ARQUITECTURA_Y_MODELO_DATOS.md) — Diagramas de arquitectura, secuencia, modelo ER, decisión *embedding vs. referencing* y estructura plana de carpetas.
+2. [Modelo JSON y JSON Schema](docs/diseno_inicial/02_MODELO_JSON_Y_SCHEMA.md) — Ejemplos JSON simplificados por tipo de recurso y reglas de `recurso.schema.json`.
+3. [Contratos PHP y Esquema SQL](docs/diseno_inicial/03_CONTRATOS_PHP_Y_SQL.md) — Carga en `src/bootstrap.php`, firmas de las 5 clases PHP, formato XML objetivo, DDL SQL y datos semilla.
 
 ---
 

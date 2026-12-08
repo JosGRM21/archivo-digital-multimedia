@@ -1,0 +1,16 @@
+{
+  "codigo_unico": "LIB-2026-902",
+  "titulo": "Libro con Tipo de Dato Erróneo",
+  "tipo_recurso": "libro",
+  "fecha_publicacion": "2025-02-15",
+  "autores": [
+    { "autor_id": 1, "rol_autor": "autor" }
+  ],
+  "colecciones_ids": [1],
+  "metadatos": {
+    "isbn": "978-980-12-0002-1",
+    "paginas": "doscientos",
+    "campo_extra": true,
+    "etiquetas": ["prueba-invalida"]
+  }
+}

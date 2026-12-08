@@ -1,27 +1,34 @@
-# Contratos PHP, Formato XML y Esquema SQL
+# Contratos PHP, Formato XML y Esquema SQL (Simplificados)
 
-**Fecha:** 05/12/2026
+**Fecha de actualización:** 07/12/2026
 
-> **Regla de oro para integrar sin choques:** Ningún integrante debería cambiar nombres de clases, métodos, tipos de parámetros ni claves de los arreglos de retorno definidos aquí sin abrir antes un Issue y avisar al resto del equipo.
+> **Regla de oro para integrar sin choques:** Ningún integrante debe cambiar nombres de clases, métodos, tipos de parámetros ni claves de los arreglos de retorno definidos aquí sin avisar al resto del equipo.
 
 ---
 
-## 1. Autoloader y Configuración Local
+## 1. Carga de Archivos y Configuración Local
 
-### 1.1 `src/bootstrap.php` (Namespaces PSR-4 sin Composer)
-Todo punto de entrada (`public/index.php`, `public/api.php`, `tests/run_tests.php`) comienza con una única línea:
+### 1.1 `src/bootstrap.php` (Carga explícita + función `e()`)
+Todo punto de entrada (`public/index.php`, `public/exportar.php`, `tests/run_tests.php`) comienza con una única línea:
 ```php
 <?php
 require_once __DIR__ . '/../src/bootstrap.php';
 ```
 
-El archivo `src/bootstrap.php` registra el autoloader para el prefijo `App\` mapeado a `src/`:
-- `App\Config\Database` → `src/Config/Database.php`
-- `App\Validation\JsonValidator` → `src/Validation/JsonValidator.php`
-- `App\Repository\RecursoRepository` → `src/Repository/RecursoRepository.php`
-- `App\Repository\CatalogoQueryService` → `src/Repository/CatalogoQueryService.php`
-- `App\Transform\CatalogoExporter` → `src/Transform/CatalogoExporter.php`
-- `App\Support\HtmlHelper` → `src/Support/HtmlHelper.php`
+El archivo `src/bootstrap.php` carga directamente las 5 clases del proyecto (sin autoloader complejo) y define la función global `e()` para escape HTML anti-XSS:
+```php
+<?php
+require_once __DIR__ . '/Database.php';
+require_once __DIR__ . '/JsonValidator.php';
+require_once __DIR__ . '/RecursoRepository.php';
+require_once __DIR__ . '/CatalogoQueryService.php';
+require_once __DIR__ . '/CatalogoExporter.php';
+
+function e(mixed $valor): string
+{
+    return htmlspecialchars((string) ($valor ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+```
 
 ### 1.2 `config/database.example.php` (y `config/database.php` local)
 Debe retornar exactamente este arreglo asociativo:
@@ -41,7 +48,7 @@ return [
 
 ## 2. Contratos Exactos de Clases PHP
 
-### 2.1 `App\Config\Database` (`src/Config/Database.php`)
+### 2.1 `Database` (`src/Database.php`)
 - `public static function getConnection(?array $config = null): PDO`
   - Si `$config` es `null`, carga `config/database.php`. Si no existe, lanza `RuntimeException('Falta config/database.php. Copie config/database.example.php y ajuste sus credenciales locales.')`.
   - Configura obligatoriamente:
@@ -50,11 +57,11 @@ return [
     - `PDO::ATTR_EMULATE_PREPARES => false`
   - Usa DSN `mysql:host=...;port=...;dbname=...;charset=utf8mb4`.
 
-### 2.2 `App\Validation\JsonValidator` (`src/Validation/JsonValidator.php`)
+### 2.2 `JsonValidator` (`src/JsonValidator.php`)
 - `public function __construct(?string $schemaPath = null)`  
-  Por defecto carga `__DIR__ . '/../../schemas/recurso.schema.json'`.
+  Por defecto carga `__DIR__ . '/../schemas/recurso.schema.json'`.
 - `public function validateJsonString(string $rawJson): array`  
-  Decodifica usando `json_decode($rawJson, true, 512, JSON_THROW_ON_ERROR)` y delega en `validateArray()`.
+  Decodifica primero a objeto (`json_decode($rawJson, false, 512, JSON_THROW_ON_ERROR)`) para comprobar que la raíz y `metadatos` sean objetos JSON `{}` reales (evitando confundir `{}` con `[]`), luego decodifica como arreglo asociativo y delega en `validateArray()`.
   - **Retorno garantizado:**
     ```php
     [
@@ -64,22 +71,23 @@ return [
     ]
     ```
 - `public function validateArray(array $data): array`  
-  Mismo formato de retorno que `validateJsonString()`.
+  Valida raíz (`autores`, `colecciones_ids` y propiedades base), `metadatos.etiquetas` y el bloque específico de `allOf` correspondiente a `tipo_recurso`. Retorna el mismo arreglo de 3 claves.
 
-### 2.3 `App\Repository\RecursoRepository` (`src/Repository/RecursoRepository.php`)
+### 2.3 `RecursoRepository` (`src/RecursoRepository.php`)
 - `public function __construct(PDO $pdo)`
 - `public function guardar(array $recursoValidado): int`
   - Abre transacción (`beginTransaction()`).
-  - Inserta en `recursos` (codificando `metadatos` con `json_encode(..., JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)`).
+  - Inserta en `recursos` (`codigo_unico`, `titulo`, `tipo_recurso`, `fecha_publicacion`, `metadatos`), codificando `metadatos` con `json_encode(..., JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)` y leyendo `fecha_publicacion` con `$recursoValidado['fecha_publicacion'] ?? null`.
   - Inserta vínculos en `recurso_autor` y `recurso_coleccion` con sentencias preparadas.
   - Confirma (`commit()`) y retorna el `id` entero recién creado.
   - Si falla (ej. `codigo_unico` duplicado o `autor_id`/`coleccion_id` inexistente — SQLSTATE `23000`), ejecuta `rollBack()` y lanza `RuntimeException` con mensaje claro en español (sin exponer trazas SQL internas).
 - `public function existeCodigo(string $codigoUnico): bool`
 - `public function eliminarPorCodigo(string $codigoUnico): bool` *(útil para que `tests/run_tests.php` limpie registros de prueba sin alterar los datos semilla)*.
 
-### 2.4 `App\Repository\CatalogoQueryService` (`src/Repository/CatalogoQueryService.php`)
+### 2.4 `CatalogoQueryService` (`src/CatalogoQueryService.php`)
 - `public function __construct(PDO $pdo)`
-- **Formato estándar de cada recurso devuelto por los listados:**
+- **Helper interno `enriquecerRecursos(array $filas): array`:**  
+  Todos los métodos de consulta de recursos pasan las filas obtenidas por este helper para devolver directamente el formato completo (evitando consultas duplicadas entre tabla web y exportador):
   ```php
   [
       'id'                => int,
@@ -87,30 +95,28 @@ return [
       'titulo'            => string,
       'tipo_recurso'      => string,
       'fecha_publicacion' => ?string,   // 'YYYY-MM-DD' o null
-      'idioma'            => string,
-      'estado'            => string,
-      'metadatos'         => array,     // YA decodificado como arreglo PHP (nunca string crudo)
+      'metadatos'         => array,     // decodificado como arreglo PHP con JSON_THROW_ON_ERROR
+      'autores'           => [['id' => int, 'nombre_completo' => string, 'rol_autor' => string], ...],
+      'colecciones'       => [['id' => int, 'nombre' => string], ...],
   ]
   ```
-- **Métodos obligatorios:**
+- **Los 8 métodos exactos:**
   1. `public function listarTodos(): array` — Todos los recursos ordenados por `id ASC`.
   2. `public function listarAutores(): array` — `[['id' => int, 'nombre_completo' => string, 'nacionalidad' => ?string], ...]`.
-  3. `public function listarColecciones(): array` — `[['id' => int, 'slug' => string, 'nombre' => string, 'descripcion' => ?string], ...]`.
-  4. `public function buscarPorAutor(int $autorId): array` — Incluye campo extra `'rol_autor' => string`.
-  5. `public function buscarPorColeccion(int $coleccionId): array` — Incluye campo extra `'coleccion' => string`.
+  3. `public function listarColecciones(): array` — `[['id' => int, 'nombre' => string], ...]`.
+  4. `public function buscarPorAutor(int $autorId): array`
+  5. `public function buscarPorColeccion(int $coleccionId): array`
   6. `public function buscarPorTipo(string $tipoRecurso): array`
   7. `public function buscarPorEtiqueta(string $etiqueta): array` — Usa `JSON_CONTAINS(r.metadatos, :etiqueta_json, '$.etiquetas')`, donde `:etiqueta_json = json_encode($etiqueta, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)`.
-  8. `public function buscarPorMetadato(string $tipoRecurso, string $claveJson, string $valor): array` — Valida `$claveJson` contra una **lista blanca constante** (`isbn`, `editorial`, `paginas`, `formato_archivo`, `resolucion_px`, `camara`, `ubicacion`, `codec`, `resolucion`, `duracion_seg`, `bitrate_kbps`, `organismo_emisor`). Si no está permitida, lanza `InvalidArgumentException`.
-  9. `public function obtenerDetalleCompleto(int $recursoId): ?array` — Retorna el arreglo estándar del recurso **más** `'autores' => [['id', 'nombre_completo', 'rol_autor'], ...]` y `'colecciones' => [['id', 'slug', 'nombre'], ...]`. Devuelve `null` si no existe.
-  10. `public function listarDetallesCompletos(?array $ids = null): array` — Reconstruye el detalle completo de todos los recursos (o de una lista de IDs filtrados), ideal para alimentar `CatalogoExporter`.
+  8. `public function buscarPorMetadato(string $tipoRecurso, string $claveJson, string $valor): array` — Valida `$claveJson` contra la **lista blanca constante** (`isbn`, `paginas`, `editorial`, `resolucion_px`, `formato_archivo`, `camara`, `duracion_seg`, `resolucion`, `codec`, `bitrate_kbps`, `organismo_emisor`). Si no está permitida, lanza `InvalidArgumentException`. Usa `JSON_UNQUOTE(JSON_EXTRACT(r.metadatos, '$.' . $claveJson)) = :valor`.
 
-### 2.5 `App\Transform\CatalogoExporter` (`src/Transform/CatalogoExporter.php`)
+### 2.5 `CatalogoExporter` (`src/CatalogoExporter.php`)
 - `public function aJson(array $recursos): string`  
   Retorna cadena JSON estandarizada:
   ```json
   {
     "total": 2,
-    "generado_en": "2026-12-07T10:30:00-04:00",
+    "generado_en": "2026-12-07T21:00:00-04:00",
     "recursos": [ ... ]
   }
   ```
@@ -119,17 +125,16 @@ return [
   Genera XML UTF-8 bien formado mediante `DOMDocument` (`formatOutput = true`) usando `createTextNode()` para todo valor textual y **garantizando siempre contenedores plurales** (`<autores>`, `<colecciones>`, `<etiquetas>`) aunque contengan un único elemento:
   ```xml
   <?xml version="1.0" encoding="UTF-8"?>
-  <catalogo total="1" generado_en="2026-12-07T10:30:00-04:00">
-    <recurso id="1" codigo="LIB-2026-001" tipo="libro" estado="activo">
+  <catalogo total="1" generado_en="2026-12-07T21:00:00-04:00">
+    <recurso id="1" codigo="LIB-2026-001" tipo="libro">
       <titulo>Historia Arquitectónica de Ciudad Guayana</titulo>
       <fecha_publicacion>2024-06-15</fecha_publicacion>
-      <idioma>es</idioma>
       <autores>
         <autor id="1" rol="autor">Dra. Elena Morales</autor>
       </autores>
       <colecciones>
-        <coleccion id="1" slug="patrimonio-guayana">Patrimonio Histórico de Guayana</coleccion>
-        <coleccion id="3" slug="publicaciones-uneg">Publicaciones Académicas UNEG</coleccion>
+        <coleccion id="1">Patrimonio Histórico de Guayana</coleccion>
+        <coleccion id="3">Publicaciones Académicas UNEG</coleccion>
       </colecciones>
       <metadatos>
         <isbn>978-980-12-3456-7</isbn>
@@ -143,10 +148,6 @@ return [
     </recurso>
   </catalogo>
   ```
-
-### 2.6 `App\Support\HtmlHelper` (`src/Support/HtmlHelper.php`)
-- `public static function e(mixed $valor): string` — Convierte `null` a `''` y aplica `htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`.
-- `public static function valorOpcional(array $datos, string $clave, string $defecto = 'No especificado'): string` — Usa operador `??` y escapa el resultado con `self::e()`.
 
 ---
 
@@ -170,17 +171,12 @@ DROP TABLE IF EXISTS autores;
 CREATE TABLE autores (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nombre_completo VARCHAR(150) NOT NULL,
-  nacionalidad VARCHAR(80) NULL,
-  orcid_o_id VARCHAR(60) NULL UNIQUE,
-  creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  nacionalidad VARCHAR(80) NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE colecciones (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  slug VARCHAR(100) NOT NULL UNIQUE,
-  nombre VARCHAR(150) NOT NULL,
-  descripcion TEXT NULL,
-  creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  nombre VARCHAR(150) NOT NULL UNIQUE
 ) ENGINE=InnoDB;
 
 CREATE TABLE recursos (
@@ -189,13 +185,9 @@ CREATE TABLE recursos (
   titulo VARCHAR(200) NOT NULL,
   tipo_recurso ENUM('libro', 'fotografia', 'video', 'audio', 'documento') NOT NULL,
   fecha_publicacion DATE NULL,
-  idioma VARCHAR(10) NOT NULL DEFAULT 'es',
-  estado ENUM('activo', 'archivado', 'borrador') NOT NULL DEFAULT 'activo',
   metadatos JSON NOT NULL,
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_recursos_tipo_estado (tipo_recurso, estado),
-  INDEX idx_recursos_fecha (fecha_publicacion)
+  INDEX idx_recursos_tipo (tipo_recurso)
 ) ENGINE=InnoDB;
 
 CREATE TABLE recurso_autor (
@@ -211,7 +203,6 @@ CREATE TABLE recurso_autor (
 CREATE TABLE recurso_coleccion (
   recurso_id INT NOT NULL,
   coleccion_id INT NOT NULL,
-  orden_en_coleccion SMALLINT UNSIGNED NULL,
   PRIMARY KEY (recurso_id, coleccion_id),
   INDEX idx_rc_coleccion (coleccion_id, recurso_id),
   CONSTRAINT fk_rc_recurso FOREIGN KEY (recurso_id) REFERENCES recursos(id) ON DELETE CASCADE,
@@ -227,9 +218,9 @@ Para que las pruebas y fixtures de todos coincidan sin problemas, `02_seed.sql` 
   3. `Lic. Sofía Herrera` (Colombiana)
   4. `Archivo Histórico UNEG` (Institucional)
 - **3 colecciones con IDs fijos (1 a 3):**
-  1. `patrimonio-guayana` — *Patrimonio Histórico de Guayana*
-  2. `naturaleza-y-energia` — *Naturaleza y Energía del Caroní*
-  3. `publicaciones-uneg` — *Publicaciones Académicas UNEG*
-- **5 recursos base (`LIB-2026-001`, `FOT-2026-002`, `VID-2026-003`, `AUD-2026-004`, `DOC-2026-005`):**
+  1. `Patrimonio Histórico de Guayana`
+  2. `Naturaleza y Energía del Caroní`
+  3. `Publicaciones Académicas UNEG`
+- **5 recursos base (`LIB-2026-001`, `FOT-2026-002`, `VID-2026-003`, `AUD-2026-004`, `DOC-2026-005`)** cumpliendo los metadatos simplificados de cada tipo:
   - Al menos **3 recursos** pertenecen a **2 colecciones simultáneamente** (demostrando referenciación sin duplicación).
   - La etiqueta `"patrimonio"` aparece en al menos **2 recursos** (para verificar `buscarPorEtiqueta('patrimonio')`).

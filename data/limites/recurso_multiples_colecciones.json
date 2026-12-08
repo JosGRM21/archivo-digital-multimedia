@@ -1,0 +1,17 @@
+{
+  "codigo_unico": "LIM-2026-201",
+  "titulo": "Crónica Integrada del Patrimonio, Naturaleza y Academia en Guayana",
+  "tipo_recurso": "documento",
+  "fecha_publicacion": "2026-01-15",
+  "autores": [
+    { "autor_id": 1, "rol_autor": "autor" },
+    { "autor_id": 4, "rol_autor": "editor" }
+  ],
+  "colecciones_ids": [1, 2, 3],
+  "metadatos": {
+    "formato_archivo": "PDF",
+    "paginas": 64,
+    "organismo_emisor": "Rectorado UNEG",
+    "etiquetas": ["patrimonio", "guayana", "multipunto"]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "codigo_unico": "VID-2026-103",
+  "titulo": "Recorrido Documental por la Represa de Macagua",
+  "tipo_recurso": "video",
+  "fecha_publicacion": "2025-10-18",
+  "autores": [
+    { "autor_id": 2, "rol_autor": "director" }
+  ],
+  "colecciones_ids": [2, 3],
+  "metadatos": {
+    "duracion_seg": 1920,
+    "resolucion": "1920x1080",
+    "codec": "H.264",
+    "etiquetas": ["documental", "ingenieria", "caroni"]
+  }
+}
