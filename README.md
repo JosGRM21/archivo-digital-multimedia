@@ -21,6 +21,16 @@ Administrar un catálogo institucional con cinco tipos de recursos heterogéneos
 
 ---
 
+## Manual de Uso y Guía Técnica
+
+Para entender la lógica de negocio, la arquitectura, el propósito de cada carpeta/archivo y la instalación paso a paso, consulta el **[Manual de Uso](docs/manual/README.md)**:
+
+1. [Lógica de Negocio del Programa](docs/manual/01_LOGICA_DE_NEGOCIO.md)
+2. [Arquitectura, Carpetas y Archivos](docs/manual/02_ARQUITECTURA_Y_ARCHIVOS.md)
+3. [Instalación y Configuración Local](docs/manual/03_INSTALACION_Y_CONFIGURACION.md)
+
+---
+
 ## Documentación Técnica (*Docs-as-Code*)
 
 Los contratos congelados sobre los que trabaja todo el equipo viven en `docs/diseno_inicial/`:
